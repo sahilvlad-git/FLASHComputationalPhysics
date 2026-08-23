@@ -1,3 +1,5 @@
+import sys
+import os
 import yt
 import numpy as np
 import pyvista as pv
@@ -6,9 +8,13 @@ import pyvista as pv
 # FLASH -> VTI Converter
 # ============================================================
 
-# FLASH plot file
-filename = "/home/hpc-08/FLASHphysics/FLASH4.8/object/sedov_hdf5_plt_cnt_0010"
-print(filename)
+# FLASH plot file (CLI argument or default fallback)
+if len(sys.argv) > 1:
+    filename = os.path.abspath(os.path.expanduser(sys.argv[1]))
+else:
+    filename = "/home/sahil/FLASHphysics/FLASH4.8/object/sedov_hdf5_plt_cnt_0010"
+
+print(f"Target file: {filename}")
 
 # ------------------------------------------------------------
 # Load dataset
@@ -24,9 +30,9 @@ dims = ds.domain_dimensions * (2 ** level)
 print("=" * 60)
 print("FLASH Dataset")
 print("=" * 60)
-print(f"Input file      : {filename}")
-print(f"Max AMR level   : {level}")
-print(f"Grid dimensions : {dims}")
+print(f"Input file       : {filename}")
+print(f"Max AMR level    : {level}")
+print(f"Grid dimensions  : {dims}")
 print()
 
 # ------------------------------------------------------------
