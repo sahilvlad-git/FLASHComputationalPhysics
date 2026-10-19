@@ -6,7 +6,7 @@
 
 ## About
 
-This repository is a chronological record of my exploration of computational physics with FLASH.
+This repository chronologically records my exploration of computational physics with FLASH.
 
 The objective is not simply to learn a simulation package, but to understand the complete computational research workflow:
 
@@ -15,10 +15,10 @@ The objective is not simply to learn a simulation package, but to understand the
 - Numerical methods
 - Scientific software
 - Data analysis
-- Scientific visualization
+- Scientific visualisation
 - Reproducible computational research
 
-The project begins with the **FLASH** multiphysics simulation framework and will gradually expand toward independent computational research in my areas of interest in physics.
+The project begins with the **FLASH** multiphysics simulation framework and will gradually expand into independent computational research in my physics interests.
 
 ---
 
@@ -27,7 +27,7 @@ The project begins with the **FLASH** multiphysics simulation framework and will
 - Learn the FLASH codebase
 - Understand adaptive mesh refinement (AMR)
 - Build a reproducible simulation workflow
-- Develop scientific visualization skills
+- Develop scientific visualisation skills
 - Explore numerical approaches for scientific computing
 
 ---
@@ -50,7 +50,7 @@ images/             Figures and screenshots
 
 This repository is maintained as an open research notebook.
 
-Each major milestone including successful simulations, failed attempts, debugging sessions, visualization workflows, and project ideas is documented to preserve both results and the reasoning behind them.
+Each major milestone, including successful simulations, failed attempts, debugging sessions, visualisation workflows, and project ideas, is documented to preserve both results and the reasoning behind them.
 
 ---
 
@@ -63,7 +63,7 @@ Each major milestone including successful simulations, failed attempts, debuggin
 - [x] Sedov benchmark simulation
 - [x] Initial HDF5 data inspection
 - [x] Initial AMR exploration
-- [X] Robust visualization workflow
+- [X] Robust visualisation workflow
 - [X] 2D Sedov setup & compilation
 - [ ] 3D Sedov setup & compilation (-3d flag)
 - [ ] 3D volumetric simulation & ParaView rendering
@@ -72,7 +72,7 @@ Each major milestone including successful simulations, failed attempts, debuggin
 
 ## Long-Term Vision
 
-This repository will evolve alongside my research as I develop experience in computational physics and scientific computing.
+This repository will evolve alongside my project work as I develop experience in computational physics and scientific computing.
 
 It aims to document the complete learning process—including challenges, solutions, and insights gained along the way.
 
