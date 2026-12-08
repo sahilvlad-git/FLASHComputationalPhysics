@@ -1,0 +1,80 @@
+# Auto-generated reproducible runtime parameters for run_id: 3d_amr_l3
+# Study group : 3d_convergence
+# Grid mode   : AMR (3D, effective 32x32x32, dx_min=0.03125)
+
+# --- Physical problem setup (fixed across all runs) ---
+sim_pAmbient    = 1.E-5
+sim_rhoAmbient  = 1.0
+sim_expEnergy   = 1.0
+sim_rInit       = 0.013671875
+sim_xctr        = 0.5
+sim_yctr        = 0.5
+sim_zctr        = 0.5
+sim_profFileName = "/dev/null"
+gamma           = 1.4
+
+# --- Domain & boundaries ---
+geometry         = "cartesian"
+xmin             = 0.0
+xmax             = 1.0
+ymin             = 0.0
+ymax             = 1.0
+zmin             = 0.0
+zmax             = 1.0
+xl_boundary_type = "outflow"
+xr_boundary_type = "outflow"
+yl_boundary_type = "outflow"
+yr_boundary_type = "outflow"
+zl_boundary_type = "outflow"
+zr_boundary_type = "outflow"
+
+# --- Time integration ---
+cfl             = 0.8
+nend            = 10000
+tmax            = 0.025
+eintSwitch      = 1.E-4
+
+# --- I/O & diagnostics ---
+basenm                     = "sedov_"
+run_comment                = "Sedov benchmark: 3d_amr_l3"
+log_file                   = "sedov.log"
+restart                    = .false.
+checkpointFileIntervalTime = 0.0125
+checkpointFileIntervalStep = 0
+checkpointFileNumber       = 0
+plotfileIntervalTime       = 0.0025
+plotfileIntervalStep       = 0
+plotfileNumber             = 0
+
+plot_var_1 = "dens"
+plot_var_2 = "pres"
+plot_var_3 = "temp"
+plot_var_4 = "velx"
+plot_var_5 = "vely"
+plot_var_6 = "velz"
+
+# --- Adaptive Mesh Refinement (PARAMESH) ---
+lrefine_min     = 2
+lrefine_max     = 3
+refine_var_1    = "dens"
+refine_var_2    = "pres"
+
+# --- Unsplit Hydrodynamics solver (FLASH 4.8 Sedov defaults) ---
+iProcs           = 1
+jProcs           = 1
+kProcs           = 1
+order            = 3
+slopeLimiter     = "mc"
+LimitedSlopeBeta = 1.0
+charLimiting     = .true.
+use_avisc        = .true.
+cvisc            = 0.1
+use_flattening   = .false.
+use_steepening   = .false.
+use_upwindTVD    = .false.
+RiemannSolver    = "Roe"
+entropy          = .false.
+shockDetect      = .false.
+useSTS           = .false.
+nstepTotalSTS    = 5
+nuSTS            = 0.2
