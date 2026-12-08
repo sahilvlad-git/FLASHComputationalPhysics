@@ -65,7 +65,7 @@ Each major milestone, including successful simulations, failed attempts, debuggi
 - [x] Initial AMR exploration
 - [X] Robust visualisation workflow
 - [X] 2D Sedov setup & compilation
-- [ ] 3D Sedov setup & compilation (-3d flag)
+- [X] 3D Sedov setup & compilation (-3d flag)
 - [ ] 3D volumetric simulation & ParaView rendering
 
 ---
