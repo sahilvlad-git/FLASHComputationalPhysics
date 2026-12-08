@@ -424,6 +424,85 @@ def make_fig5_cost_io(rows):
     print(f"Saved {out.relative_to(REPO_ROOT)}")
 
 
+
+
+def fmt_sci(val):
+    mant, exp = f"{val:.1e}".split("e")
+    return rf"{mant} \times 10^{{{int(exp)}}}"
+
+
+def make_fig6_thermodynamics(rows):
+    fig, axes = plt.subplots(2, 2, figsize=(11.8, 7.6), sharex="col")
+    p0, rho0, gamma = 1e-5, 1.0, 1.4
+
+    specs = [
+        (0, 2, ["2d_amr_l4", "2d_amr_l5", "2d_amr_l6", "2d_amr_l7"], "2D Cylindrical", plt.cm.Blues, (0.5, 3e8), (4e-6, 5e4)),
+        (1, 3, ["3d_amr_l3", "3d_amr_l4", "3d_amr_l5", "3d_amr_l6"], "3D Spherical", plt.cm.Oranges, (0.5, 3e10), (4e-6, 5e6)),
+    ]
+
+    for col, dim, run_ids, label_dim, cmap, ylim_t, ylim_k in specs:
+        colors = cmap(np.linspace(0.38, 0.92, len(run_ids)))
+        t_ref = rows[run_ids[-1]]["final_sim_time"]
+        r_ex, rho_ex, pres_ex, _ = exact_curve_dense(dim, t_ref, r_max=0.36)
+
+        pos = rho_ex > 1e-12
+        t_ex = np.where(pos, (pres_ex / p0) / np.where(pos, rho_ex / rho0, 1.0), np.nan)
+        k_ex = np.where(pos, pres_ex / np.where(pos, rho_ex, 1.0) ** gamma, np.nan)
+
+        # First-principles finite-r_init isentropic core prediction
+        v_init = (np.pi * R_INIT**2) if dim == 2 else ((4.0 / 3.0) * np.pi * R_INIT**3)
+        p_init = (gamma - 1.0) * 1.0 / v_init
+        k_init = p_init / (rho0**gamma)
+        p_c = float(pres_ex[0])
+        rho_core = rho0 * (p_c / p_init) ** (1.0 / gamma)
+        t_core = (p_c / p0) / (rho_core / rho0)
+        r_cd = R_INIT / (rho_core ** (1.0 / dim))
+
+        for idx, rid in enumerate(run_ids):
+            prof = load_profile(rid)
+            r = prof["r_bins"]
+            lbl = f"lmax={rows[rid]['lrefine_max']} ({rows[rid]['effective_grid']})"
+            plot_finite(axes[0, col], r, prof["temp_vol_num"], color=colors[idx], label=lbl)
+            plot_finite(axes[1, col], r, prof["entropy_num"], color=colors[idx])
+
+        plot_finite(axes[0, col], r_ex, t_ex, color="k", ls="--", lw=1.4, label="Exact Sedov–Taylor (point)")
+        plot_finite(axes[1, col], r_ex, k_ex, color="k", ls="--", lw=1.4, label="Exact Sedov–Taylor (point)")
+
+        # Reference lines: finite-r_init isentropic plateau & contact discontinuity
+        axes[0, col].axhline(t_core, color="#444444", ls=":", lw=1.2, label=rf"Isentropic core ($T/T_0 \approx {fmt_sci(t_core)}$)")
+        axes[1, col].axhline(k_init, color="#444444", ls=":", lw=1.2, label=rf"Initial driver $K_{{\mathrm{{init}}}} = {fmt_sci(k_init)}$")
+
+        for row in (0, 1):
+            axes[row, col].axvline(
+                r_cd, color="#666666", ls="-.", lw=1.1,
+                label=(rf"Contact $r_{{\mathrm{{CD}}}} \approx {r_cd:.3f}$" if row == 1 else None),
+            )
+            axes[row, col].axvspan(0.0, r_cd, color="gray", alpha=0.08)
+            axes[row, col].set_yscale("log")
+            axes[row, col].set_xlim(0.0, 0.36)
+
+        axes[0, col].set_ylim(*ylim_t)
+        axes[1, col].set_ylim(*ylim_k)
+        axes[0, col].set_title(rf"{label_dim} ($t \approx {t_ref:.3f}$)", fontweight="bold")
+        axes[1, col].set_xlabel("Radius $r$")
+        axes[0, col].legend(loc="upper right", fontsize=7.8, frameon=True)
+        axes[1, col].legend(loc="upper right", fontsize=7.8, frameon=True)
+
+    axes[0, 0].set_ylabel(r"Temperature Ratio $T / T_0$ (log)")
+    axes[1, 0].set_ylabel(r"Entropy Proxy $K = p / \rho^\gamma$ (log)")
+
+    fig.suptitle(
+        "Thermodynamic Inversion & Finite-Radius Entropy Plateau (2D vs. 3D Sedov)",
+        fontsize=12.5,
+        fontweight="bold",
+    )
+    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    out = FIGURES_DIR / "fig6_thermodynamic_structure.png"
+    fig.savefig(out)
+    plt.close(fig)
+    print(f"Saved {out.relative_to(REPO_ROOT)}")
+
+
 def main():
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     rows = load_benchmarks()
@@ -433,6 +512,7 @@ def main():
     make_fig3_convergence(rows)
     make_fig4_pareto(rows)
     make_fig5_cost_io(rows)
+    make_fig6_thermodynamics(rows)
 
 
 if __name__ == "__main__":

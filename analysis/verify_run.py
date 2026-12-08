@@ -139,7 +139,7 @@ def compute_file_sizes(run_dir):
     return plt_files, chk_files, single_plt_mb, single_chk_mb, total_out_mb
 
 
-def extract_leaf_arrays(ds, dim):
+def extract_leaf_arrays(ds, dim, load_temp=False):
     """Read native leaf-cell coordinates, volumes, density, pressure, and radial velocity."""
     ad = ds.all_data()
     x = ad[("index", "x")].to_value("code_length")
@@ -181,8 +181,9 @@ def extract_leaf_arrays(ds, dim):
         if vel_r is not None:
             vel_r = np.where(r > 1e-14, vel_r, 0.0)
 
+    temp = ad[("flash", "temp")].to_value() if (load_temp and "temp" in field_names) else None
     n_leaf_blocks = int(ds.index.num_grids)
-    return r, vol, dens, pres, vel_r, n_leaf_blocks
+    return r, vol, dens, pres, vel_r, temp, n_leaf_blocks
 
 
 def build_radial_profile(r, vol, dens, pres, vel_r, n_bins, r_max=0.48):
@@ -323,7 +324,7 @@ def main():
         t_cur = float(ds.current_time.to_value())
         if t_cur <= 0.0:
             continue
-        r, vol, dens, pres, vel_r, n_leaf = extract_leaf_arrays(ds, dim)
+        r, vol, dens, pres, vel_r, _, n_leaf = extract_leaf_arrays(ds, dim, load_temp=False)
         r_bins, rho_prof, _, _, _ = build_radial_profile(r, vol, dens, pres, vel_r, n_bins)
         rs_half, rs_peak, rho_pk = estimate_shock_radius(r_bins, rho_prof)
         times.append(t_cur)
@@ -348,7 +349,7 @@ def main():
     # 3. Full native-cell verification on final snapshot
     ds_final = yt.load(plt_files[-1])
     t_final = float(ds_final.current_time.to_value())
-    r, vol, dens, pres, vel_r, n_leaf_final = extract_leaf_arrays(ds_final, dim)
+    r, vol, dens, pres, vel_r, temp_final, n_leaf_final = extract_leaf_arrays(ds_final, dim, load_temp=True)
     r_bins, rho_prof, pres_prof, vel_prof, _ = build_radial_profile(
         r, vol, dens, pres, vel_r, n_bins
     )
@@ -384,11 +385,44 @@ def main():
         mean_leaf = float(np.mean(leaf_counts)) if leaf_counts else float(final_leaf_blocks)
         zc_per_s = (mean_leaf * cells_per_block * log_info["n_steps"]) / wall_s
 
+    # Thermodynamic radial profiles (native T/T0 and specific entropy proxy K = p/rho^gamma)
+    dr = r_bins[1] - r_bins[0]
+    edges_t = np.concatenate([[r_bins[0] - 0.5 * dr], r_bins + 0.5 * dr])
+    if temp_final is not None:
+        amb_mask = r > 0.40
+        t0_amb = float(np.median(temp_final[amb_mask])) if np.any(amb_mask) else float(np.min(temp_final))
+        t_norm = temp_final / t0_amb
+        v_sum, _ = np.histogram(r, bins=edges_t, weights=vol)
+        tv_sum, _ = np.histogram(r, bins=edges_t, weights=t_norm * vol)
+        m_sum, _ = np.histogram(r, bins=edges_t, weights=dens * vol)
+        tm_sum, _ = np.histogram(r, bins=edges_t, weights=t_norm * dens * vol)
+        temp_vol_prof = np.where(v_sum > 0, tv_sum / np.where(v_sum > 0, v_sum, 1.0), np.nan)
+        temp_mass_prof = np.where(m_sum > 0, tm_sum / np.where(m_sum > 0, m_sum, 1.0), np.nan)
+    else:
+        t0_amb = float("nan")
+        temp_vol_prof = np.where(
+            np.isfinite(rho_prof) & np.isfinite(pres_prof) & (rho_prof > 0),
+            (pres_prof / P0) / np.where(rho_prof > 0, rho_prof / RHO0, 1.0),
+            np.nan,
+        )
+        temp_mass_prof = temp_vol_prof.copy()
+
+    entropy_num = np.where(
+        np.isfinite(rho_prof) & np.isfinite(pres_prof) & (rho_prof > 0),
+        pres_prof / np.where(rho_prof > 0, rho_prof, 1.0) ** GAMMA,
+        np.nan,
+    )
+
     # Exact radial profile curves for saving (.npz)
     exact_prof = solver.evaluate(r_bins, t_final)
+    rho_ex_p = exact_prof["rho"]
+    pres_ex_p = exact_prof["pres"]
+    temp_exact = np.where(rho_ex_p > 0, (pres_ex_p / P0) / np.where(rho_ex_p > 0, rho_ex_p / RHO0, 1.0), np.nan)
+    entropy_exact = np.where(rho_ex_p > 0, pres_ex_p / np.where(rho_ex_p > 0, rho_ex_p, 1.0) ** GAMMA, np.nan)
+
     PROFILES_DIR.mkdir(parents=True, exist_ok=True)
     npz_path = PROFILES_DIR / f"{args.run_id}.npz"
-    np.savez(
+    np.savez_compressed(
         npz_path,
         run_id=args.run_id,
         dim=dim,
@@ -397,9 +431,15 @@ def main():
         rho_num=rho_prof,
         pres_num=pres_prof,
         vel_num=vel_prof,
-        rho_exact=exact_prof["rho"],
-        pres_exact=exact_prof["pres"],
+        rho_exact=rho_ex_p,
+        pres_exact=pres_ex_p,
         vel_exact=exact_prof["vel"],
+        temp_vol_num=temp_vol_prof,
+        temp_mass_num=temp_mass_prof,
+        temp_exact=temp_exact,
+        entropy_num=entropy_num,
+        entropy_exact=entropy_exact,
+        T0_ambient=np.array(t0_amb),
         traj_t=times,
         traj_rs=r_shocks,
         traj_rs_exact=solver.shock_radius(times),
