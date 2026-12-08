@@ -23,3 +23,15 @@ flash4
 # HDF5 outputs (large simulation files)
 *_hdf5_chk_*
 *_hdf5_plt_cnt_*
+
+# ParaView & runtime logs
+*.vti
+*.log
+*.dat
+
+# Local Python virtual environments
+flash_env/
+.venv/
+
+# Windows NTFS alternate data streams (WSL)
+*:Zone.Identifier
