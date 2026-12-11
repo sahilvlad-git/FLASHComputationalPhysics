@@ -1,5 +1,5 @@
 # Auto-generated reproducible runtime parameters for run_id: 3d_amr_l5
-# Study group : 3d_convergence;3d_amr_vs_uniform;3d_mpi_scaling
+# Study group : 3d_convergence;3d_amr_vs_uniform
 # Grid mode   : AMR (3D, effective 128x128x128, dx_min=0.0078125)
 
 # --- Physical problem setup (fixed across all runs) ---

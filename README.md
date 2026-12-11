@@ -55,11 +55,11 @@ Each major milestone, including successful simulations, failed attempts, debuggi
 
 ## Results
 
-- [Sedov–Taylor Verification & Thermodynamics](results/sedov-blast-wave.md) — 2D/3D radial profiles, shock trajectories, and native temperature/entropy analysis
+- [Sedov-Taylor Blast Wave Results](results/sedov-blast-wave.md) — 2D/3D radial profiles, shock trajectories, and temperature/entropy checks
 - [Spatial Convergence Study](results/convergence-study.md) — $L_1$ convergence rates, shock compression, isotropy, and energy conservation
-- [AMR vs. Uniform Mesh Refinement](results/mesh-refinement.md) — matched-resolution Pareto efficiency and geometric block scaling
-- [Performance & Storage Benchmarks](results/performance-benchmarks.md) — wall-clock scaling, `MAXBLOCKS` memory footprint, and HDF5 I/O
-- [Master Benchmark Dataset](results/sedov_benchmarks.csv) — metrics for all 10 completed runs (`results/profiles/*.npz`, `results/figures/*.png`)
+- [AMR vs. Uniform Grid Comparison](results/mesh-refinement.md) — runtime/storage savings vs. accuracy and block-count scaling
+- [Runtime, Memory & Storage Benchmarks](results/performance-benchmarks.md) — wall time, `MAXBLOCKS` memory usage, and HDF5 output sizes
+- [Benchmark Dataset](results/sedov_benchmarks.csv) — numbers for all 10 completed runs (`results/profiles/*.npz`, `results/figures/*.png`)
 
 ---
 
@@ -72,13 +72,13 @@ Each major milestone, including successful simulations, failed attempts, debuggi
 - [x] Sedov benchmark simulation
 - [x] Initial HDF5 data inspection
 - [x] Initial AMR exploration
-- [X] Robust visualisation workflow
-- [X] 2D Sedov setup & compilation
-- [X] 3D Sedov setup & compilation (-3d flag)
-- [x] 2D & 3D Sedov–Taylor verification & convergence study (10 runs)
-- [x] AMR vs. Uniform efficiency & performance benchmarking
-- [x] Native temperature & entropy thermodynamic verification
-- [x] Reproducible Python verification, plotting (6 figures), and `.vti` export pipeline
+- [x] Robust visualisation workflow
+- [x] 2D Sedov setup & compilation
+- [x] 3D Sedov setup & compilation (-3d flag)
+- [x] 2D & 3D Sedov convergence study (10 runs)
+- [x] AMR vs. uniform grid & runtime benchmarks
+- [x] Temperature & entropy profile analysis
+- [x] Python verification, plotting, and `.vti` export scripts
 - [ ] 3D volumetric simulation & ParaView rendering
 
 ---
@@ -105,8 +105,8 @@ development alone.
 
 It contains only original documentation, analysis scripts, configuration files, and notes developed as part of my learning and research.
 
-- **Repository License:** The original analysis code, documentation, and utility scripts in this repository are available under the [MIT License].
-- **FLASH Code:** This repository does **not** redistribute the FLASH source code. This product includes software developed by and/or derived from the Flash Center for Computational Science (https://flash.rochester.edu) to which the U.S. Government retains certain rights.
+- **Repository License:** The original analysis code, documentation, and utility scripts in this repository are available under the [MIT License](LICENSE).
+- **FLASH Code:** This repository does **not** redistribute the FLASH source code. This product includes software developed by and/or derived from the Flash Center for Computational Science ([https://flash.rochester.edu](https://flash.rochester.edu)) to which the U.S. Government retains certain rights.
 
 ## Acknowledgments
 

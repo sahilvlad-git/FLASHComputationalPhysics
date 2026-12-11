@@ -1,4 +1,4 @@
-"""Generate all 5 quantitative verification and benchmarking figures.
+"""Generate all 6 quantitative verification and benchmarking figures.
 
 Reads strictly from results/sedov_benchmarks.csv and results/profiles/*.npz
 (plus analysis/sedov_exact.py for high-resolution exact reference curves)
@@ -332,11 +332,11 @@ def make_fig4_pareto(rows):
     ax.set_ylim(0.019, 0.145)
     ax.set_xlabel("Wall-Clock Runtime (s, 4 MPI ranks, log scale)")
     ax.set_ylabel(r"Volume-Weighted $L_1(\rho)$ Error (lower is better)")
-    ax.set_title("Accuracy vs. Computational Cost Pareto Front: AMR vs. Uniform Grids", fontweight="bold")
+    ax.set_title("Accuracy vs. Runtime: AMR vs. Uniform Grids", fontweight="bold")
     ax.legend(loc="lower left", frameon=True)
 
     fig.tight_layout()
-    out = FIGURES_DIR / "fig4_amr_vs_uniform_pareto.png"
+    out = FIGURES_DIR / "fig4_amr_vs_uniform.png"
     fig.savefig(out)
     plt.close(fig)
     print(f"Saved {out.relative_to(REPO_ROOT)}")
@@ -492,12 +492,12 @@ def make_fig6_thermodynamics(rows):
     axes[1, 0].set_ylabel(r"Entropy Proxy $K = p / \rho^\gamma$ (log)")
 
     fig.suptitle(
-        "Thermodynamic Inversion & Finite-Radius Entropy Plateau (2D vs. 3D Sedov)",
+        "Temperature and Entropy Profiles (2D vs. 3D Sedov)",
         fontsize=12.5,
         fontweight="bold",
     )
     fig.tight_layout(rect=[0, 0, 1, 0.96])
-    out = FIGURES_DIR / "fig6_thermodynamic_structure.png"
+    out = FIGURES_DIR / "fig6_temperature_and_entropy.png"
     fig.savefig(out)
     plt.close(fig)
     print(f"Saved {out.relative_to(REPO_ROOT)}")
