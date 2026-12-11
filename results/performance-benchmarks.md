@@ -1,12 +1,14 @@
-# Computational Performance, Memory Footprint & HDF5 Storage Benchmarks
+# Runtime, Memory, and Storage Benchmarks
 
-## 1. Execution Environment & Benchmarking Methodology
+## Where the runs were executed
 
-All 10 completed runs were executed locally on WSL2 Ubuntu (AMD Ryzen 7 8840HS, 24 GB system RAM) using **FLASH 4.8** compiled with `gfortran`/OpenMPI (`4` MPI ranks, `MAXBLOCKS = 5000` per rank). To keep multi-gigabyte HDF5 outputs out of version control, `tools/run_case.sh` runs each case inside an isolated scratch directory (`~/FLASHphysics/runs/<run_id>/`) wrapped in `/usr/bin/time -v` to record exact wall-clock runtime and peak resident set size (`peak_rss_mb`), while `analysis/verify_run.py` parses `sedov.log` and measures exact HDF5 plot and checkpoint sizes.
+I first installed, compiled, and ran a test Sedov simulation on the institutional Linux workstation (`hpc-08`, documented in `config/environment.md` and `docs/02-installing-and-building-flash.md`). After that, I moved the workflow to my personal laptop running WSL2 Ubuntu (AMD Ryzen 7 8840HS, 24 GB RAM) and ran all 10 benchmark cases there with **FLASH 4.8** (`gfortran`/OpenMPI, 4 MPI ranks, `MAXBLOCKS = 5000` per rank).
+
+To keep multi-gigabyte HDF5 files out of Git, `tools/run_case.sh` runs each case in a separate scratch folder (`~/FLASHphysics/runs/<run_id>/`) wrapped with `/usr/bin/time -v` to record wall time and peak memory (`peak_rss_mb`), while `analysis/verify_run.py` reads `sedov.log` and measures the plot and checkpoint file sizes.
 
 ---
 
-## 2. Full Computational Cost & Storage Table (4 MPI Ranks)
+## Cost and storage table (4 MPI ranks)
 
 | Run ID | Mode | Eff. Grid | Wall Time (s) | Peak RSS (MiB) | Steps | Final Leaf / Total Blocks | Zone-Cycles / s | 1 Plot (MiB) | 1 Chk (MiB) | Total HDF5 I/O (MiB) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -25,28 +27,22 @@ All 10 completed runs were executed locally on WSL2 Ubuntu (AMD Ryzen 7 8840HS, 
 
 ---
 
-## 3. Systems & Scaling Findings
+## Observations
 
-### 3.1 Runtime Scaling & Startup Latency Floor
-* **Fixed initialization overhead in small 2D runs:** Runtime stays virtually flat between `2d_amr_l4` (`1.70 s`) and `2d_amr_l5` (`1.75 s`) despite a `2.5×` jump in leaf blocks and `1.43×` more time steps. At sub-2-second runtimes, execution is bounded by a fixed ~`1.5 s` MPI launch, PARAMESH setup, and HDF5 file-creation floor rather than hydro compute.
-* **3D cost explosion ($\mathcal{O}(N_{\text{eff}}^3)$ AMR time-to-solution):** Combining surface-area block growth ($\propto N_{\text{eff}}^{1.86}$) with CFL time-step halving ($\Delta t \propto \Delta x_{\min} \propto N_{\text{eff}}^{-1}$) predicts runtime scaling near $N_{\text{eff}}^{2.86}$. Stepping from `3d_amr_l5` (`5.66 min`) to `3d_amr_l6` (`36.58 min`) increases wall time by `6.46×` ($2^{2.69}$, slightly below $2^{2.86}$ as zone-cycle throughput improves with larger per-rank work).
-* **2D vs. 3D at matched resolution ($\Delta x_{\min} = 1/256$):** `3d_amr_l6` (`2,194.6 s`) is **452× slower** than `2d_amr_l6` (`4.85 s`), reflecting `15.5×` more leaf blocks (`6,000` vs. `388`), `8×` more cells per block ($8^3 = 512$ vs. $8^2 = 64$), `2.46×` more time steps (`726` vs. `295`), and `1.94×` lower zone-cycle throughput in 3D.
+### Runtime scaling
+- **Small 2D startup floor:** `2d_amr_l4` (`1.70 s`) and `2d_amr_l5` (`1.75 s`) take almost the same wall time even though `l5` has `2.5x` as many leaf blocks and `1.43x` as many steps. Under ~2 seconds, most of the time is just MPI startup, PARAMESH setup, and opening HDF5 files.
+- **3D cost jump:** Since 3D AMR leaf blocks grow roughly as $N_{\text{eff}}^{1.86}$ and the CFL timestep halves each time $\Delta x_{\min}$ halves ($\Delta t \propto N_{\text{eff}}^{-1}$), total work scales close to $N_{\text{eff}}^{2.86}$. Going from `3d_amr_l5` (`5.66 min`) to `3d_amr_l6` (`36.58 min`) takes `6.46x` longer ($2^{2.69}$, slightly below $2^{2.86}$ because zone-cycle throughput improves once each rank has more work).
+- **2D vs. 3D at the same cell width ($\Delta x_{\min} = 1/256$):** `3d_amr_l6` (`2,194.6 s`) is **452x slower** than `2d_amr_l6` (`4.85 s`), coming from `15.5x` more leaf blocks (`6,000` vs. `388`), `8x` more cells per block ($8^3 = 512$ vs. $8^2 = 64$), `2.46x` more time steps (`726` vs. `295`), and `1.94x` lower zone-cycle throughput in 3D.
 
-### 3.2 Memory Footprint & Static `MAXBLOCKS` Allocation
-* **Why Peak RSS barely grows with resolution:** Across a `17×` jump in active blocks in 2D (`64 → 1,084`), peak RSS stays within `264–272 MiB` (`+3.2%`). Across a `94×` jump in 3D (`64 → 6,000`), peak RSS stays within `3,210–3,462 MiB` (`+7.9%`).
-* **Architectural cause:** FLASH's PARAMESH grid pre-allocates static block arrays sized by compile-time `MAXBLOCKS = 5000` per MPI rank. In 3D, each block stores $16^3$ cells including 4 guard cells per side across all hydro and scratch variables, producing a ~`3.2 GiB` baseline footprint for 4 ranks (`~800 MiB/rank`).
-* **Operational lesson:** When scaling to `8` MPI ranks in 3D on a 24 GB WSL2 host, `MAXBLOCKS` must be recompiled lower (e.g., `2500` per rank, giving `20,000` total capacity) to avoid host OOM kills—even if the active mesh uses only `1,632` leaf blocks.
+### Memory usage (`MAXBLOCKS`)
+- Peak RAM barely changes with resolution: across a `17x` jump in leaf blocks in 2D (`64` to `1,084`), RSS stays between `264` and `272 MiB` (`+3.2%`). Across a `94x` jump in 3D (`64` to `6,000`), RSS only moves from `3,210` to `3,462 MiB` (`+7.9%`).
+- This happens because PARAMESH allocates static block arrays up front based on the compile-time `MAXBLOCKS = 5000` per MPI rank. In 3D, each block stores $16^3$ cells including 4 guard cells per side across all hydro and scratch variables, which sets a ~`3.2 GiB` baseline for 4 ranks (`~800 MiB/rank`).
+- Because of that static allocation, running more MPI ranks in 3D on a laptop requires recompiling with a smaller `MAXBLOCKS` per rank so the process does not run out of memory, even when the active mesh uses far fewer blocks.
 
-### 3.3 Zone-Cycle Throughput Saturation
-* Throughput rises sharply once per-rank work amortizes MPI halo exchanges and AMR tree maintenance: `0.29M → 1.87M` zone-cycles/s in 2D (`6.5×` gain from `l4` to `l7`) and `0.21M → 0.76M` zone-cycles/s in 3D (`3.7×` gain from `l3` to `l6`).
-* In 2D (`l6`), uniform-grid throughput (`1.69M` zc/s) exceeds AMR (`1.47M` zc/s) due to zero regridding overhead; in 3D (`l5`), AMR (`0.71M` zc/s) slightly outperforms uniform (`0.66M` zc/s), consistent with smaller active cache/memory working sets per rank (`408` vs. `1,024` leaf blocks/rank).
+### Zone-cycle throughput
+- Throughput improves sharply once per-rank work is large enough to outweigh MPI halo exchanges and regridding: `0.29M` to `1.87M` zone-cycles/s in 2D (`6.5x` from `l4` to `l7`) and `0.21M` to `0.76M` zone-cycles/s in 3D (`3.7x` from `l3` to `l6`).
+- At `2d_l6`, the uniform grid (`1.69M` zc/s) runs slightly faster per zone-cycle than AMR (`1.47M` zc/s) since it never regrids. At `3d_l5`, AMR (`0.71M` zc/s) edges out uniform (`0.66M` zc/s), likely because each rank holds a smaller active block set in cache/RAM (`408` vs. `1,024` leaf blocks/rank).
 
-### 3.4 Storage Footprint: Plot vs. Checkpoint & Time-Dependent AMR I/O
-* **Checkpoint-to-plot ratio:** Single checkpoints are `6.5×–7.0×` larger than single plot files (`538.3 MiB` vs. `82.7 MiB` in `3d_amr_l6`; `14.49 MiB` vs. `2.07 MiB` in `2d_amr_l7`) because checkpoints write full double-precision (`float64`) restart state across all grid variables, whereas plot files store `float32` subsets (`dens`, `pres`, `temp`, `vel*`).
-* **Why `3d_amr_l6` uses less total disk I/O than `3d_uni_l5`:** Although `3d_amr_l6`'s *final* plot (`82.7 MiB`) and checkpoint (`538.3 MiB`) are **46% larger** than `3d_uni_l5`'s (`56.5` and `367.5 MiB`), its *cumulative* HDF5 I/O is **16.2% smaller** (`1,443.9` vs. `1,723.5 MiB`). A uniform grid writes all `4,096` blocks on every dump from $t = 0$ ($11 \times 56.45 + 3 \times 367.52 = 1,723.5\text{ MiB}$), whereas `3d_amr_l6` grows its mesh dynamically over time and consumes only **57.2%** of its constant-mesh I/O budget (`2,524.3 MiB`).
-
----
-
-## 4. Planned Extension: Optional MPI Strong Scaling
-
-Three optional strong-scaling rows (`3d_amr_l5_np1`, `3d_amr_l5_np2`, `3d_amr_l5_np8`) are pre-registered in `results/sedov_benchmarks.csv` alongside the completed 4-rank reference (`3d_amr_l5`, `339.66 s`). Executing them (with `MAXBLOCKS = 2500` for `np = 8`) will directly quantify parallel speedup $S(P) = T(1)/T(P)$ and PARAMESH communication efficiency $E(P) = S(P)/P$ on the 8-core Ryzen 7 8840HS host.
+### HDF5 disk output
+- Single checkpoint files are `6.5x`–`7.0x` larger than single plot files (`538.3 MiB` vs. `82.7 MiB` for `3d_amr_l6`; `14.49 MiB` vs. `2.07 MiB` for `2d_amr_l7`), because checkpoints store full `float64` restart state for all variables whereas plot files store `float32` subsets (`dens`, `pres`, `temp`, `vel*`).
+- Even though `3d_amr_l6`'s final plot (`82.7 MiB`) and checkpoint (`538.3 MiB`) are `46%` larger than `3d_uni_l5`'s (`56.5` and `367.5 MiB`), its **total** disk output over the whole run is `16.2%` smaller (`1,443.9` vs. `1,723.5 MiB`). The uniform grid writes all `4,096` blocks at every dump from $t = 0$ ($11 \times 56.45 + 3 \times 367.52 = 1,723.5\text{ MiB}$), while `3d_amr_l6` starts small and grows with the shock, using only `57.2%` of what a constant-mesh run of its final size would write (`2,524.3 MiB`).
